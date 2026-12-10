@@ -14,7 +14,7 @@ library(tidyverse)
 spotify_clean <- read_csv("https://raw.githubusercontent.com/Raodame/stat440-spotify-portfolio/refs/heads/main/spotify_clean.csv")
 ```
 
-## Why Song Popularity Matters
+## Why Song Popularity Matters {.smaller}
 
 - **Why I chose this topic:** music has always been a constant, significant part of my life, and I have always been curious about why some songs take off while others do not.
 
