@@ -69,7 +69,7 @@ The answers are shown in an interactive dashboard:\
 
 - **17 countries** are linked to a regional genre, such as k-pop for South Korea
 
-## Data Limitations
+## Data Limitations {.smaller}
 
 - The data was last updated about 4 years ago (around 2022), so newer songs are missing.
 
@@ -297,6 +297,32 @@ ggplot(family_popularity) +
 
 - Mood/Other (32.9) and Metal (33.1) have the lowest average popularity.
 - A song's genre is linked to its popularity, not only how it sounds.
+
+## K-pop Is the Most Popular Regional Genre
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.2
+country_popularity <- spotify_clean |>
+  drop_na(genre_country) |>
+  group_by(genre_country) |>
+  summarize(mean_popularity = mean(popularity))
+
+ggplot(country_popularity) +
+  geom_col(mapping = aes(x = reorder(genre_country, mean_popularity), y = mean_popularity),
+           fill = "lightgray") +
+  geom_col(data = filter(country_popularity, genre_country == "South Korea"),
+           mapping = aes(x = reorder(genre_country, mean_popularity), y = mean_popularity),
+           fill = "#1DB954") +
+  coord_flip() +
+  labs(title = "Average popularity of each country's regional genre",
+       x = "", y = "Average popularity (0 to 100)") +
+  theme(panel.background = element_blank(),
+        panel.grid = element_line(color = "gray", linetype = 3))
+```
+
+- Scores range from 59.2 (k-pop, South Korea) to 6.5 (Iran). This shows each country's genre, not what its listeners play.
 
 ## Implications
 

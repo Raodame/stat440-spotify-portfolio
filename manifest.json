@@ -3463,10 +3463,10 @@
   },
   "files": {
     "spotify_slides.html": {
-      "checksum": "583f2c6f4a886a61c3b1a4b4ef657c8a"
+      "checksum": "a8dbf09034558a72fe91f25514887985"
     },
     "spotify_slides.qmd": {
-      "checksum": "3d077ba319441ca41d58e5651aaa0061"
+      "checksum": "94d399683afe5cb7de00a74a83495f09"
     },
     "spotify_slides_files/figure-revealjs/unnamed-chunk-2-1.png": {
       "checksum": "03cc1cd7db0fe9e6697fb72aee4b06c1"
@@ -3482,6 +3482,9 @@
     },
     "spotify_slides_files/figure-revealjs/unnamed-chunk-6-1.png": {
       "checksum": "34b34502e09d00764070f3aa950436e9"
+    },
+    "spotify_slides_files/figure-revealjs/unnamed-chunk-7-1.png": {
+      "checksum": "3e2e01c4ca11bfa2b42e6a5be54ab999"
     },
     "spotify_slides_files/libs/clipboard/clipboard.min.js": {
       "checksum": "15f52a1ee547f2bdd46e56747332ca2d"
