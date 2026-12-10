@@ -1,0 +1,328 @@
+---
+title: "What Makes a Song Popular?"
+subtitle: "STAT 440 Statistical Data Management, Fall 2026, University of Illinois Urbana-Champaign"
+author: "Asher Kim"
+date: "December 12, 2026"
+date-format: long
+format: revealjs
+editor: visual
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+spotify_clean <- read_csv("https://raw.githubusercontent.com/Raodame/stat440-spotify-portfolio/refs/heads/main/spotify_clean.csv")
+```
+
+## Why Song Popularity Matters
+
+- Streaming is now the main way people listen to music, and Spotify is one of the largest platforms.
+
+- Artists, record labels, and playlist curators all want to know what helps a song stand out.
+
+- Spotify measures every song with audio features, such as danceability, energy, and mood.
+
+- If certain features are linked to popularity, that could guide how songs are made and promoted.
+
+## Research Questions
+
+1. Which song features are related to a song's popularity on Spotify?
+
+2. Does that relationship depend on the song's genre?
+
+<br>
+
+The answers are shown in an interactive dashboard:\
+<https://raodame.shinyapps.io/stat440_spotify_dashboard/>
+
+## Data Source
+
+- **Spotify Tracks Dataset**, provided by Kaggle user MaharshiPandya
+
+- Collected from the **Spotify API**, which measures each song with audio features
+
+- Original data: <https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset>
+
+- My hosted copy and code: <https://github.com/Raodame/stat440-spotify-portfolio>
+
+## Variables {.smaller}
+
+| Variable | Meaning |
+|:-----------|:------------------------------------------------------------------|
+| popularity | Spotify's score from 0 to 100, based on how often and how recently a song is played |
+| danceability | how suitable a song is for dancing (0 to 1) |
+| energy | how intense and active a song feels (0 to 1) |
+| valence | how happy or positive a song sounds (0 to 1) |
+| acousticness | how likely a song is acoustic (0 to 1) |
+| instrumentalness | how likely a song has no vocals (0 to 1) |
+| track_genre | the genre the song was collected from (114 genres) |
+
+## Data Size
+
+- **Original data:** 114,000 rows and 21 columns
+
+- **114 genres**, with about 1,000 songs each
+
+- **After cleaning:** 97,553 songs
+
+- Genres were grouped into **10 genre families**, such as Pop, Rock, Latin, and Metal
+
+- **17 countries** are linked to a regional genre, such as k-pop for South Korea
+
+## Data Limitations
+
+- The data was last updated about 4 years ago (around 2022), so newer songs are missing.
+
+- Popularity depends on how recently a song was played, not only how good it is.
+
+- About 1,000 songs were collected per genre, so the data does not show how common each genre is.
+
+- The same song can appear under more than one genre.
+
+- The Kaggle page describes 125 genres, but the file contains 114.
+
+- Genre families mix subgenres, so some results (like Metal's) may partly reflect subgenre differences.
+
+## Extracting
+
+- The original CSV was downloaded from Kaggle and uploaded to a public GitHub repository.
+
+- The data is read with a **URL instead of a local file path**, so anyone can run the code.
+
+```r
+library(tidyverse)
+
+spotify_data <- read_csv("https://raw.githubusercontent.com/Raodame/stat440-spotify-portfolio/refs/heads/main/spotify_data.csv")
+
+dim(spotify_data)   # 114000 rows, 21 columns
+```
+
+## Transforming: Cleaning {.smaller}
+
+```r
+spotify_data2 <- spotify_data |>
+  select(-`...1`) |>                     # remove the extra index column
+  drop_na(artists, track_name) |>        # remove missing names
+  filter(duration_ms > 0, tempo > 0) |>  # a song cannot be 0 seconds long
+  filter(popularity > 0)                 # remove unrated songs (next slide)
+
+spotify_data3 <- spotify_data2 |>
+  distinct(track_id, track_genre, .keep_all = TRUE)   # remove duplicates
+```
+
+| Step | Rows removed | Rows left |
+|:--------------------------------------|----------:|----------:|
+| Start | | 114,000 |
+| Missing names, length or tempo of 0, popularity of 0 | 16,173 | 97,827 |
+| Duplicate songs within the same genre | 274 | 97,553 |
+
+## Challenge: Songs with 0 Popularity
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4
+spotify_data <- read_csv("https://raw.githubusercontent.com/Raodame/stat440-spotify-portfolio/refs/heads/main/spotify_data.csv")
+
+spotify_data |>
+  count(popularity) |>
+  ggplot() +
+  geom_col(mapping = aes(x = popularity, y = n), fill = "lightgray") +
+  geom_col(data = filter(count(spotify_data, popularity), popularity == 0),
+           mapping = aes(x = popularity, y = n), fill = "#1DB954") +
+  labs(title = "16,020 songs had a popularity of exactly 0",
+       x = "Popularity", y = "Number of songs") +
+  theme(panel.background = element_blank(),
+        panel.grid = element_line(color = "gray", linetype = 3))
+```
+
+- These songs sat apart from all the others, so 0 likely means **not rated**, not unpopular.
+- Removing them changed results. For Latin songs, the danceability correlation went from **-0.17 to -0.01**.
+
+## Transforming: Genre Families and Countries {.smaller}
+
+- **114 genres** were grouped into **10 genre families** with `case_when()`.
+
+```r
+mutate(genre_family = case_when(
+  track_genre %in% c("pop", "indie-pop", "k-pop", "j-pop", ...) ~ "Pop",
+  track_genre %in% c("metal", "heavy-metal", "death-metal", ...) ~ "Metal",
+  ...
+  .default = "Mood/Other"))
+```
+
+- **Regional genres** were matched to a country for the map.
+
+```r
+mutate(genre_country = case_when(
+  track_genre == "k-pop" ~ "South Korea",
+  track_genre %in% c("samba", "sertanejo", "mpb", ...) ~ "Brazil",
+  ...
+  .default = NA))
+```
+
+- Song length was converted from milliseconds to minutes.
+
+## Loading
+
+- **CSV files:** the clean data and two summary tables were saved with `write_csv()`.
+
+- **MySQL:** the clean data was loaded into the sakila database.
+
+```r
+dbWriteTable(con, "spotify_tracks", spotify_clean, overwrite = TRUE)
+```
+
+- **GitHub:** the raw data, clean data, ETL script, and app code are all in one public repository, so the project is reproducible.
+
+- **Dashboard:** the Shiny app reads the clean data from GitHub by URL.
+
+## Visualizations {.smaller}
+
+The interactive dashboard has four tabs:
+
+- **Overview:** a world map of the average popularity of 17 regional genres
+- **Data Explorer:** a searchable song table with 4 filters
+- **Results/Findings:** a scatter plot and a bar chart that update with the chosen feature and genre family
+- **About the Project:** data source, methods, and limitations
+
+Design choices followed the course notes: clear titles, a clean background, and color only on the part to focus on.
+
+<https://raodame.shinyapps.io/stat440_spotify_dashboard/>
+
+## No Single Feature Is Strongly Linked to Popularity
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.2
+spotify_unique <- spotify_clean |>
+  distinct(track_id, .keep_all = TRUE)
+
+overall_cor <- tibble(
+  feature = c("danceability", "energy", "valence", "acousticness",
+              "instrumentalness", "speechiness", "loudness", "duration_min"),
+  correlation = c(cor(spotify_unique$danceability, spotify_unique$popularity),
+                  cor(spotify_unique$energy, spotify_unique$popularity),
+                  cor(spotify_unique$valence, spotify_unique$popularity),
+                  cor(spotify_unique$acousticness, spotify_unique$popularity),
+                  cor(spotify_unique$instrumentalness, spotify_unique$popularity),
+                  cor(spotify_unique$speechiness, spotify_unique$popularity),
+                  cor(spotify_unique$loudness, spotify_unique$popularity),
+                  cor(spotify_unique$duration_min, spotify_unique$popularity)))
+
+ggplot(overall_cor) +
+  geom_col(mapping = aes(x = feature, y = correlation), fill = "lightgray") +
+  geom_col(data = filter(overall_cor, feature == "instrumentalness"),
+           mapping = aes(x = feature, y = correlation), fill = "#1DB954") +
+  coord_flip() +
+  labs(title = "Every correlation with popularity is weak",
+       subtitle = "The strongest is instrumentalness: songs with vocals tend to be more popular",
+       x = "", y = "Correlation with popularity (-1 to 1)") +
+  theme(panel.background = element_blank(),
+        panel.grid = element_line(color = "gray", linetype = 3))
+```
+
+- Across all songs (each counted once), no feature has a correlation stronger than 0.2.
+- Knowing how a song sounds is not enough to predict its popularity.
+
+## The Effect of a Feature Depends on the Genre
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.2
+dance_cor <- spotify_clean |>
+  group_by(genre_family) |>
+  summarize(correlation = cor(danceability, popularity))
+
+ggplot(dance_cor) +
+  geom_col(mapping = aes(x = genre_family, y = correlation), fill = "lightgray") +
+  geom_col(data = filter(dance_cor, correlation > 0.15),
+           mapping = aes(x = genre_family, y = correlation), fill = "#1DB954") +
+  coord_flip() +
+  labs(title = "Danceability matters most for Metal, Pop, and Jazz/Blues/Classical songs",
+       x = "", y = "Correlation of danceability with popularity (-1 to 1)") +
+  theme(panel.background = element_blank(),
+        panel.grid = element_line(color = "gray", linetype = 3))
+```
+
+- In other genre families, such as Latin and Rock, danceability has almost no link to popularity.
+- What helps a song in one genre may not help it in another.
+
+## Sadder Country Songs Tend to Be More Popular
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.2
+country_folk <- filter(spotify_clean, genre_family == "Country/Folk")
+
+ggplot(country_folk) +
+  geom_point(mapping = aes(x = valence, y = popularity),
+             color = "#1DB954", alpha = 0.2) +
+  geom_smooth(mapping = aes(x = valence, y = popularity),
+              method = "lm", se = FALSE, color = "#13294B", linewidth = 0.7) +
+  labs(title = "In Country/Folk, happier songs are less popular (correlation = -0.31)",
+       x = "Valence (0 = sad, 1 = happy)", y = "Popularity") +
+  theme(panel.background = element_blank(),
+        panel.grid = element_line(color = "gray", linetype = 3))
+```
+
+- The opposite happens in Metal, where happier songs tend to be more popular (0.23).
+- Listeners may expect different moods from different genres.
+
+## Genre Matters Too
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.2
+family_popularity <- spotify_clean |>
+  group_by(genre_family) |>
+  summarize(mean_popularity = mean(popularity))
+
+ggplot(family_popularity) +
+  geom_col(mapping = aes(x = reorder(genre_family, mean_popularity), y = mean_popularity),
+           fill = "lightgray") +
+  geom_col(data = filter(family_popularity, mean_popularity > 44),
+           mapping = aes(x = reorder(genre_family, mean_popularity), y = mean_popularity),
+           fill = "#1DB954") +
+  coord_flip() +
+  labs(title = "Hip-Hop/R&B/Soul and Pop songs have the highest average popularity",
+       x = "", y = "Average popularity (0 to 100)") +
+  theme(panel.background = element_blank(),
+        panel.grid = element_line(color = "gray", linetype = 3))
+```
+
+- Mood/Other (32.9) and Metal (33.1) have the lowest average popularity.
+- A song's genre is linked to its popularity, not only how it sounds.
+
+## Implications
+
+- There is **no single formula** for a popular song. A feature that is linked to higher popularity in one genre can be linked to lower popularity in another.
+
+- Songs should be judged **within their own genre**, not against all music at once.
+
+- All correlations are below 0.4, so factors that are not in this data, such as artist fame and marketing, likely matter more than how a song sounds.
+
+## Recommendations
+
+- **Artists and producers:** compare a new song to popular songs in the same genre. For example, danceability matters more for Pop and Metal, while a sadder sound fits Country/Folk.
+
+- **Playlist curators and labels:** look at genre first when predicting which songs will do well.
+
+- **Anyone using this data:** remove songs with a popularity of 0 first, since they can change the results.
+
+## Future Work {.smaller}
+
+- Add **artist information**, such as follower counts, to test whether artist fame matters more than song features.
+
+- Collect **newer data** from the Spotify API, since this data is about 4 years old.
+
+- Use a **regression model** to study several song features at the same time.
+
+- Study **subgenres** separately, such as death metal versus pop metal.
+
+Dashboard: <https://raodame.shinyapps.io/stat440_spotify_dashboard/>\
+Code and data: <https://github.com/Raodame/stat440-spotify-portfolio>
