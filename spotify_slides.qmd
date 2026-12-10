@@ -16,6 +16,8 @@ spotify_clean <- read_csv("https://raw.githubusercontent.com/Raodame/stat440-spo
 
 ## Why Song Popularity Matters
 
+- **Why I chose this topic:** music has always been a constant, significant part of my life, and I have always been curious about why some songs take off while others do not.
+
 - Streaming is now the main way people listen to music, and Spotify is one of the largest platforms.
 
 - Artists, record labels, and playlist curators all want to know what helps a song stand out.
