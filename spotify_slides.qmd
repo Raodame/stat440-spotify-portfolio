@@ -239,9 +239,11 @@ dance_cor <- spotify_clean |>
   summarize(correlation = cor(danceability, popularity))
 
 ggplot(dance_cor) +
-  geom_col(mapping = aes(x = genre_family, y = correlation), fill = "lightgray") +
+  geom_col(mapping = aes(x = genre_family, y = correlation),
+           fill = "lightgray", width = 0.9) +
   geom_col(data = filter(dance_cor, correlation > 0.15),
-           mapping = aes(x = genre_family, y = correlation), fill = "#1DB954") +
+           mapping = aes(x = genre_family, y = correlation),
+           fill = "#1DB954", width = 0.9) +
   coord_flip() +
   labs(title = "Danceability matters most for Metal, Pop, and Jazz/Blues/Classical songs",
        x = "", y = "Correlation of danceability with popularity (-1 to 1)") +
